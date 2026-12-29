@@ -1,0 +1,23 @@
+name: React Native / Expo Preview (ShipBuild)
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  preview-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Upload build with shipbuild-cli
+        env:
+          SHIPBUILD_TOKEN: ${{ secrets.SHIPBUILD_TOKEN }}
+        run: |
+          npx shipbuild-cli upload ./android/app/build/outputs/apk/release/app-release.apk \
+            --workspace your-workspace-slug \
+            --channel qa \
+            --notes "PR #${{ github.event.pull_request.number }}"

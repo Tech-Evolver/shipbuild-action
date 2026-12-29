@@ -1,0 +1,89 @@
+name: "ShipBuild OTA Upload"
+description: "Upload iOS (.ipa) and Android (.apk / .aab) builds directly to ShipBuild and get an instant QR install link."
+author: "ShipBuild"
+branding:
+  icon: "upload-cloud"
+  color: "blue"
+
+inputs:
+  file:
+    description: "Path to the .ipa, .apk, or .aab file to upload"
+    required: true
+  token:
+    description: "ShipBuild workspace API token (sb_live_...)"
+    required: true
+  workspace:
+    description: "Target workspace slug"
+    required: true
+  channel:
+    description: "Release channel name (e.g. qa, staging, beta)"
+    required: false
+    default: "qa"
+  notes:
+    description: "Release notes for QA testers"
+    required: false
+    default: ""
+  password:
+    description: "Optional download password lock"
+    required: false
+    default: ""
+  url:
+    description: "ShipBuild instance URL"
+    required: false
+    default: "https://shipbuild.cloud"
+
+outputs:
+  share-url:
+    description: "Generated Over-The-Air install page URL"
+    value: ${{ steps.upload.outputs.share-url }}
+  short-code:
+    description: "Build short code"
+    value: ${{ steps.upload.outputs.short-code }}
+  channel-url:
+    description: "Stable latest channel URL"
+    value: ${{ steps.upload.outputs.channel-url }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+
+    - name: Upload build to ShipBuild
+      id: upload
+      shell: bash
+      env:
+        SHIPBUILD_URL: ${{ inputs.url }}
+        SHIPBUILD_TOKEN: ${{ inputs.token }}
+        INPUT_FILE: ${{ inputs.file }}
+        INPUT_WORKSPACE: ${{ inputs.workspace }}
+        INPUT_CHANNEL: ${{ inputs.channel }}
+        INPUT_NOTES: ${{ inputs.notes }}
+        INPUT_PASSWORD: ${{ inputs.password }}
+      run: |
+        ARGS=("$INPUT_FILE" --workspace "$INPUT_WORKSPACE" --channel "$INPUT_CHANNEL")
+        if [ -n "$INPUT_NOTES" ]; then
+          ARGS+=(--notes "$INPUT_NOTES")
+        fi
+        if [ -n "$INPUT_PASSWORD" ]; then
+          ARGS+=(--password "$INPUT_PASSWORD")
+        fi
+        if [ -n "${GITHUB_REF_NAME:-}" ]; then
+          ARGS+=(--branch "$GITHUB_REF_NAME")
+        fi
+        if [ -n "${GITHUB_SHA:-}" ]; then
+          ARGS+=(--commit "${GITHUB_SHA:0:7}")
+        fi
+
+        RESULT=$(node "${{ github.action_path }}/shipbuild-upload.mjs" "${ARGS[@]}")
+        echo "$RESULT"
+
+        SHARE_URL=$(node -e "const r = JSON.parse(process.argv[1]); console.log(r.shareUrl || '');" "$RESULT")
+        SHORT_CODE=$(node -e "const r = JSON.parse(process.argv[1]); console.log(r.shortCode || '');" "$RESULT")
+        CHANNEL_URL=$(node -e "const r = JSON.parse(process.argv[1]); console.log(r.channelUrl || '');" "$RESULT")
+
+        echo "share-url=$SHARE_URL" >> "$GITHUB_OUTPUT"
+        echo "short-code=$SHORT_CODE" >> "$GITHUB_OUTPUT"
+        echo "channel-url=$CHANNEL_URL" >> "$GITHUB_OUTPUT"

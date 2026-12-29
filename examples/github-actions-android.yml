@@ -1,0 +1,27 @@
+name: Android QA Release (ShipBuild OTA)
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  android-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build Release APK
+        run: ./gradlew assembleRelease
+
+      - name: Upload to ShipBuild
+        uses: Tech-Evolver/shipbuild-action@v1
+        with:
+          file: app/build/outputs/apk/release/app-release.apk
+          token: ${{ secrets.SHIPBUILD_TOKEN }}
+          workspace: your-workspace-slug
+          channel: qa
+          notes: "Android CI #${{ github.run_number }}"

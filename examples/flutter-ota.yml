@@ -1,0 +1,23 @@
+name: Flutter OTA Release (ShipBuild)
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  flutter-qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+
+      - name: Build Android App Bundle
+        run: flutter build appbundle --release
+
+      - name: Upload .aab to ShipBuild (auto-converts to universal .apk)
+        uses: Tech-Evolver/shipbuild-action@v1
+        with:
+          file: build/app/outputs/bundle/release/app-release.aab
+          token: ${{ secrets.SHIPBUILD_TOKEN }}
+          workspace: your-workspace-slug
+          channel: qa

@@ -1,0 +1,25 @@
+name: iOS Ad-Hoc Release (ShipBuild OTA)
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  ios-qa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Export Ad-Hoc .ipa
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -archivePath build/App.xcarchive archive
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/ipa
+
+      - name: Upload to ShipBuild
+        uses: Tech-Evolver/shipbuild-action@v1
+        with:
+          file: build/ipa/App.ipa
+          token: ${{ secrets.SHIPBUILD_TOKEN }}
+          workspace: your-workspace-slug
+          channel: qa
+          notes: "iOS Ad-Hoc #${{ github.run_number }}"
