@@ -1,6 +1,6 @@
-name: "ShipBuild OTA Upload"
+name: "OTA Mobile Build Uploader (ShipBuild)"
 description: "Upload iOS (.ipa) and Android (.apk / .aab) builds directly to ShipBuild and get an instant QR install link."
-author: "ShipBuild"
+author: "Tech-Evolver"
 branding:
   icon: "upload-cloud"
   color: "blue"
@@ -35,13 +35,13 @@ inputs:
 outputs:
   share-url:
     description: "Generated Over-The-Air install page URL"
-    value: ${{ steps.upload.outputs.share-url }}
+    value: "${{ steps.upload.outputs.share-url }}"
   short-code:
     description: "Build short code"
-    value: ${{ steps.upload.outputs.short-code }}
+    value: "${{ steps.upload.outputs.short-code }}"
   channel-url:
     description: "Stable latest channel URL"
-    value: ${{ steps.upload.outputs.channel-url }}
+    value: "${{ steps.upload.outputs.channel-url }}"
 
 runs:
   using: "composite"
